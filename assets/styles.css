@@ -735,3 +735,11 @@ button.tile{cursor:pointer;font:inherit;color:inherit;width:100%}
 
 .sheet__card{max-height:calc(var(--vvh,100dvh) - 48px)}
 @media (max-width:700px){.sheet__card{max-height:calc(var(--vvh,100dvh) - 24px)}}
+
+/* Ask AI: last answer stays (faded) while the next question is typed */
+.ai__conv{transition:opacity .3s var(--ease)}
+.ai__conv.is-dim{opacity:.35}
+@media (max-width:700px){
+  .ai{height:auto}
+  .ai__conv{flex:none;height:280px}
+}
