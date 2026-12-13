@@ -200,7 +200,8 @@
       ai.classList.remove('is-focus', 'is-sending');
       $$('button', chips).forEach((b, k) => b.classList.toggle('is-on', k === i && !custom));
       const x = custom ? { q: custom, a: 'In the live app, ZoCampus answers questions like this from your own records. Chat with us on WhatsApp to see it with your campus data.' } : Q[i];
-      conv.innerHTML = '';
+      // keep the last answer on screen (faded) while the next question is typed, so the box never sits empty
+      conv.classList.add('is-dim');
       // type the question into the box
       ai.classList.add('is-typing'); input.value = '';
       const text = x.q, step = reduce ? text.length : 2;
@@ -217,6 +218,7 @@
         later(() => {
           if (my !== run) return;
           ai.classList.remove('is-typing', 'is-sending'); input.value = '';
+          conv.classList.remove('is-dim');
           conv.innerHTML = `<div class="q">${text.replace(/</g, '&lt;')}</div><div class="a"><span class="ico">${icon('sparkles')}</span><div class="a__body"><span class="thinking"><i></i><i></i><i></i> Looking through your records…</span></div></div>`;
           later(() => {
             if (my !== run) return;
@@ -228,8 +230,21 @@
       if (custom) { input.value = ''; send(); } else type();
     };
     chips.addEventListener('click', (e) => { const b = e.target.closest('button[data-q]'); if (b) { auto = true; ask(+b.dataset.q); } });
-    input.addEventListener('focus', () => { if (!ai.classList.contains('is-typing')) { clear(); run++; ai.classList.add('is-focus'); input.placeholder = 'Pick a question above, or type your own'; } });
-    input.addEventListener('blur', () => { ai.classList.remove('is-focus'); input.placeholder = 'Ask anything about your campus…'; if (auto && !ai.classList.contains('is-typing')) later(() => ask((idx + 1) % Q.length), 2500); });
+    // The person tapped the box: stop the demo at once and hand the box over to them.
+    const takeOver = () => {
+      clear(); run++;
+      if (ai.classList.contains('is-typing')) input.value = '';
+      ai.classList.remove('is-typing', 'is-sending');
+      conv.classList.remove('is-dim');
+      $$('button', chips).forEach(b => b.classList.remove('is-on'));
+      ai.classList.add('is-focus'); input.placeholder = 'Type your own question';
+    };
+    input.addEventListener('pointerdown', takeOver);
+    input.addEventListener('focus', takeOver);
+    input.addEventListener('blur', () => {
+      ai.classList.remove('is-focus'); input.placeholder = 'Ask anything about your campus…';
+      if (auto && !input.value.trim()) later(() => ask((idx + 1) % Q.length), 4000);
+    });
     form.addEventListener('submit', (e) => { e.preventDefault(); const v = input.value.trim(); if (v) { auto = false; ask(0, v); } });
     new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting && !started) { started = true; later(() => ask(0), 500); o.disconnect(); } }), { threshold: .35 }).observe(ai);
   }
